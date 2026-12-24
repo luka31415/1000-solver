@@ -6,7 +6,9 @@ Mein Ziel war es, nicht nur den Erwartungswert eines einzelnen Zuges zu maximier
 
 ## Verwendung
 
-Die Datei [1000-Solver.html](1000-Solver.html) enthält eine eigenständige Oberfläche, die lokal im Browser funktioniert. Ich habe sie so aufgebaut, dass man lediglich die beiden Spielstände, die bisherigen Zugpunkte und die gewürfelten Augen eingibt.
+Ich habe zusätzlich eine Desktop-Oberfläche mit Python/Tkinter implementiert. Sie greift direkt auf den Python-Solver zu und lässt sich mit `python gui.py` starten. Tkinter ist bei den üblichen Python-Installationen unter Windows und macOS enthalten; unter Linux kann eine separate Tkinter-Installation erforderlich sein.
+
+Die optionale Datei [1000-Solver.html](1000-Solver.html) enthält eine eigenständige Oberfläche, die lokal im Browser funktioniert. Ich habe sie so aufgebaut, dass man lediglich die beiden Spielstände, die bisherigen Zugpunkte und die gewürfelten Augen eingibt.
 
 Alternativ lässt sich der Solver über Python 3.10+ ohne zusätzliche Bibliotheken verwenden:
 
@@ -81,17 +83,20 @@ Für beide Profile habe ich jeweils 40.000 Spielstand-Kombinationen berechnet. D
 
 ## Reproduzierbarkeit und Tests
 
-Die vorkalkulierten Tabellen sind im Repository enthalten. Ich kann sie mit dem C++-Programm neu berechnen:
+Die vorkalkulierten Tabellen sind im Repository enthalten, sodass der normale Solver ohne Zusatzbibliotheken läuft. Ich berechne sie mit einem Python-Skript. NumPy speichert die Zustände und Numba beschleunigt die Python-Schleifen, ohne dass ein separater Compiler oder eine andere Programmiersprache installiert werden muss:
 
 ```bash
-g++ -O3 -std=c++17 build_tables.cpp -o build_tables
-./build_tables core.bin 1 1
-./build_tables basic.bin 0 0
+python -m pip install -r requirements-build.txt
+python build_tables.py
 python build_ui.py
 python -m unittest -v
 ```
 
+Mit `python build_tables.py --profile core` (bzw. `basic`) kann ich auch nur eine Tabelle neu berechnen. Die optionale Offline-HTML-Oberfläche lässt sich mit `python build_ui.py` aus den aktuellen Tabellen regenerieren.
+
 Die BIN-Dateien enthalten je eine 200 × 200 Float32-Matrix (Little Endian); Zeilen entsprechen dem Punktestand des aktiven Spielers, Spalten dem des Gegners, jeweils geteilt durch fünf.
+
+Die mit dem Python-Generator neu berechneten Float32-Tabellen sind bytegenau identisch mit den bisherigen Tabellen.
 
 Ich teste die Wertungsregeln, die Würfelwahrscheinlichkeiten, die Bankbedingungen, die Konsistenz der Bellman-Gleichungen sowie die optionalen Strafregeln.
 
