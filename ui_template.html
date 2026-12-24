@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>1000 · Würfel-Solver</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f3f5;color:#142332;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:30px 16px 70px}header{margin-bottom:22px}h1{font-size:clamp(34px,7vw,54px);line-height:1;margin:0 0 8px;letter-spacing:-.06em}h2{font-size:18px;margin:0 0 12px}p{margin:0 0 12px}small,.muted{color:#566571;font-size:13px}.panel{background:white;border:1px solid #dfe4ea;border-radius:20px;padding:20px;margin-top:14px;box-shadow:0 3px 14px #14334b07}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}label{display:block;font-size:13px;font-weight:650}input[type=number],select{width:100%;margin-top:5px;border:1px solid #ced6df;background:#fafbfc;color:#142332;border-radius:9px;font:inherit;font-size:17px;padding:11px 9px}input[type=checkbox]{accent-color:#13785f}button{font:inherit;border:0;border-radius:10px;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #13785f;outline-offset:3px}.dice{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.die{background:#fff;border:1px solid #c7d1dc;color:#172c3c;min-width:45px;padding:0 7px;font-size:37px;line-height:1.35;box-shadow:0 2px 3px #102f4920}.die:hover{background:#e8f4ef}.selected{min-height:56px;border:1px dashed #cbd6dd;border-radius:12px;padding:8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.selected button{background:#ecf0f3;font-size:34px;padding:0 8px;line-height:1.25;color:#163041}.button{background:#13785f;color:#fff;padding:12px 17px;font-weight:700;flex:1}.secondary{background:#e9edf0;color:#253b49;padding:12px 17px;font-weight:650}.actions{display:flex;gap:8px;margin-top:16px}.decision{font-size:28px;letter-spacing:-.04em;font-weight:800;margin:3px 0 7px;color:#0c7258}.danger{color:#a03930}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.metric{background:#f1f5f6;padding:13px;border-radius:12px}.metric b{display:block;font-size:25px;line-height:1.3}.bar{height:6px;border-radius:10px;background:#dce4e6;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:#13785f}.hint{padding:10px;border-radius:9px;background:#f2f5f7;margin:12px 0 0}details{margin-top:15px}summary{cursor:pointer;font-weight:650}.options label{display:flex;align-items:center;gap:8px;margin:11px 0}.options select{width:auto}.options small{display:block}footer{margin-top:30px;font-size:13px;color:#566571}a{color:#0d6b59}@media(max-width:480px){main{padding-top:20px}.panel{padding:16px}.die{min-width:40px;font-size:31px}.metric b{font-size:22px}}
+</style></head>
+<body><main><header><h1><span style="color:#13785f">1000</span></h1><p class="muted">Strategie-Solver für fünf Würfel · 2 Spieler</p></header>
+<section class="panel"><h2>Spielstand</h2><div class="fields">
+<label>Deine Punkte<input type="number" id="own" value="0" step="5" max="995"></label>
+<label>Gegner<input type="number" id="opp" value="0" step="5" max="995"></label>
+<label>Regelvariante<select id="mode"><option value="core">Mit Einstieg & Gruben</option><option value="basic">Ohne Sonderregeln</option></select></label>
+<label>Bisherige Zugpunkte<input type="number" id="turn" value="0" step="5" min="0"></label>
+</div><details><summary>Weitere Hausregeln</summary><div class="options">
+<label><input type="checkbox" id="classic"> Überholen −50, 555→0, dritter Fehlzug −100</label>
+<label>Bisherige Fehlzüge <select id="bolts"><option>0</option><option>1</option><option>2</option></select></label>
+<label><input type="checkbox" id="exact"> Genau 1000 (Überwurf = Fehlzug)</label>
+<label><input type="checkbox" id="opened"> Einstieg bereits geschafft (auch bei ≤0)</label>
+<small>Mit diesen Optionen wird der aktuelle Zug exakt ausgewertet, die weiteren Züge aber nur anhand des Grundmodells angenähert. Keine feste 880er-Fass.</small>
+</div></details></section>
+<section class="panel"><h2>Aktueller Wurf</h2><p class="muted">Tippe die gewürfelten Augen an. Zum Entfernen erneut auf einen ausgewählten Würfel tippen.</p>
+<div id="faces" class="dice"></div><div class="selected" id="selected"></div>
+<div class="actions"><button class="secondary" id="clear">Leeren</button><button class="button" id="calc">Berechnen</button></div>
+<details><summary>Ohne neuen Wurf: Zustand eingeben</summary><label>Verbleibende Würfel<select id="remaining"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><small>„Bisherige Zugpunkte“ sind dann bereits der gesamte aktuelle Zugwert. Wurf leeren und berechnen.</small></details>
+</section>
+<section class="panel" id="result" aria-live="polite"><h2>Empfehlung</h2><div id="resultBody"></div></section>
+<section class="panel"><details><summary>Regeln und mathematisches Modell</summary><p style="margin-top:12px">Einzelne 1 = 10, einzelne 5 = 5. Drei gleiche = 100 für Einsen, sonst 10 × Augenzahl; vier gleiche = doppelt, fünf gleiche = zehnfach. Straßen: 125 bzw. 250. Alle wertbaren Würfel müssen beiseitegelegt werden.</p><p>Mit Einstieg & Gruben: zu Beginn mindestens 50, beim Stand 200–295 bis mindestens 300 und 600–695 bis mindestens 700 in einem Zug. Sind alle Würfel gewertet, muss erneut mit fünf gewürfelt werden. Sieg ab 1000 nach erlaubtem Sichern.</p><p>Das Grundmodell maximiert die Gewinnchance gegen einen ebenfalls optimal spielenden Gegner. Es enumeriert sämtliche geordneten Würfelwürfe und löst die Bellman-Gleichungen der 40.000 Spielstand-Kombinationen numerisch. Keine Monte-Carlo-Zufallsstichprobe. Die Sonderregeln sind optional und verwenden eine angenäherte Bewertung zukünftiger Züge.</p><p class="muted">Regelquelle: <a href="https://selosovetov.ru/2016/11/25/igra-v-1000/">Klassische Spielregeln</a>. Unterschiedliche Hausregeln existieren.</p></details></section>
+<footer>Offline-Berechnung · keine Datenübertragung · Punkte in 5er-Schritten</footer></main>
+<script>
+const RAW={core:"__CORE__",basic:"__BASIC__"};
+const W={};for(const [key,b64] of Object.entries(RAW)){const s=atob(b64),a=new Float32Array(40000),v=new DataView(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer);for(let i=0;i<a.length;i++)a[i]=v.getFloat32(i*4,true);W[key]=a}
+const E=__EVENTS__;
+const $=id=>document.getElementById(id);
+const symbols=["","⚀","⚁","⚂","⚃","⚄","⚅"];let dice=[];
+function score(d){let c=Array(7).fill(0);for(let f of d)c[f]++;if([1,2,3,4,5].every(f=>c[f]))return [125,[1,2,3,4,5],5];if([2,3,4,5,6].every(f=>c[f]))return [250,[2,3,4,5,6],5];let s=0,h=[];for(let f=1;f<=6;f++){let n=c[f];if(n>=3){s+=(f===1?100:10*f)*({3:1,4:2,5:10}[n]);h.push(...Array(n).fill(f))}else if(f===1||f===5){s+=n*(f===1?10:5);h.push(...Array(n).fill(f))}}return [s,h,d.length-h.length||5]}
+function match(a,b,m){if(a>=1000)return 1;if(b>=1000)return 0;return W[m][200*(Math.max(0,a)/5)+Math.max(0,b)/5]}
+function solve(a,b,t,n,m,classic,exact,bolts,openedOverride){
+ let opened=openedOverride||a>0,hot=m==="core",min=5;
+ if(hot){if(!opened)min=50;else if(a>=200&&a<300)min=300-a;else if(a>=600&&a<700)min=700-a}
+ let cap=1000-a, penalty=classic&&bolts===2&&min===5&&opened?100:0, fs=a-penalty;
+ if(classic&&fs===555)fs=0;
+ const next=(x,y)=>x>=1000?1:1-match(y,x,m),fail=next(fs,b);
+ const bank=s=>{let x=a+s,y=b;if(exact&&x>1000)return fail;if(x>=1000)return 1;if(classic&&a<b&&x>b)y-=50;if(classic&&x===555)x=0;if(classic&&y===555)y=0;return next(x,y)};
+ const can=(s,k)=>s>=min&&(!hot||k!==5)&&(!exact||s<=cap);
+ const pb=E[5].filter(e=>!e[0]).reduce((z,e)=>z+e[2],0),ph=E[5].filter(e=>e[0]&&e[1]===5).reduce((z,e)=>z+e[2],0);
+ const tail=k=>hot&&k===5?(1-pb-ph+pb*fail)/(1-ph):1;
+ const dp=Array.from({length:cap/5+1},()=>Array(6).fill(0));
+ const lookup=(s,k)=>exact&&s>cap?fail:!exact&&s>=cap?tail(k):dp[s/5][k];
+ const roll=(s,k)=>E[k].reduce((z,[g,left,p])=>z+p*(g?lookup(s+g,left):fail),0);
+ for(let s=exact?cap:cap-5;s>=0;s-=5)for(let k=1;k<=5;k++){let r=roll(s,k);dp[s/5][k]=can(s,k)?Math.max(bank(s),r):r}
+ if(exact&&t>cap)return {action:"BUST"};
+ let r=roll(t,n),v=can(t,n)?bank(t):null;
+ return {action:v!==null&&v>=r?"BANK":"ROLL",r,v,bust:E[n].filter(e=>!e[0]).reduce((z,e)=>z+e[2],0),min,approx:classic||exact||openedOverride||a<0||b<0}
+}
+function displayDice(){let el=$("selected");el.replaceChildren();if(!dice.length){let s=document.createElement("small");s.textContent="Noch keine Würfel";el.append(s)}dice.forEach((v,i)=>{let b=document.createElement("button");b.type="button";b.textContent=symbols[v];b.setAttribute("aria-label","Würfel "+v+" entfernen");b.onclick=()=>{dice.splice(i,1);displayDice();calculate()};el.append(b)})}
+function pct(v){return (v*100).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" %"}
+function metric(label,v){return '<div class="metric">'+label+'<b>'+(v===null?"–":pct(v))+'</b><small>'+(v===null?"nicht erlaubt":"Gewinnchance")+'</small>'+(v===null?"":'<div class="bar"><span style="width:'+Math.min(100,Math.max(0,v*100))+'%"></span></div>')+'</div>'}
+function calculate(){try{
+ let a=Number($("own").value),b=Number($("opp").value),t=Number($("turn").value),n=Number($("remaining").value),msg="";
+ if(![a,b,t].every(v=>Number.isSafeInteger(v)&&v%5===0)||a>=1000||b>=1000||t<0||a< -10000||b< -10000)throw Error("Bitte Spielstände unter 1000 und Zugpunkte in 5er-Schritten eingeben (Minimum −10000).");
+ if(dice.length){let [s,h,left]=score(dice);if(!s){$("resultBody").innerHTML='<div class="decision danger">Fehlwurf</div><p>Alle Zugpunkte verloren. Der Gegner ist dran.</p>';return}t+=s;n=left;msg='<p>Wertung: <b>+'+s+'</b> · Behalten: '+h.map(x=>symbols[x]).join(" ")+'</p>'}
+ let x=solve(a,b,t,n,$("mode").value,$("classic").checked,$("exact").checked,Number($("bolts").value),$("opened").checked);
+ if(x.action==="BUST"){$("resultBody").innerHTML='<div class="decision danger">Über 1000</div><p>Zug verloren (exakte Hausregel).</p>';return}
+ $("resultBody").innerHTML=msg+'<div class="decision">'+(x.action==="BANK"?"Punkte sichern":"Weiterwürfeln")+'</div><p>'+t+' Zugpunkte · '+n+' Würfel verfügbar</p><div class="metrics">'+metric("Sichern",x.v)+metric("Weiterwürfeln",x.r)+'</div><p>Direktes Fehlwurfrisiko: <b>'+pct(x.bust)+'</b></p>'+(x.v===null?'<p class="hint">Sichern derzeit nicht erlaubt. Mindestbetrag: '+x.min+' Punkte; bei Pflichtwurf alle fünf Würfel erneut werfen.</p>':'')+'<p class="muted">'+(x.approx?"Ein-Zug-Optimierung mit angenäherter Matchbewertung":"Numerisch exaktes Duell-Modell bei optimalem Spiel beider Seiten.")+'</p>'
+ }catch(e){$("resultBody").textContent=e.message}}
+for(let i=1;i<=6;i++){let b=document.createElement("button");b.type="button";b.className="die";b.textContent=symbols[i];b.setAttribute("aria-label","Würfel "+i+" hinzufügen");b.onclick=()=>{if(dice.length<5){dice.push(i);displayDice();calculate()}};$("faces").append(b)}
+$("clear").onclick=()=>{dice=[];displayDice();calculate()};$("calc").onclick=calculate;
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("change",calculate));
+displayDice();calculate();
+</script></body></html>

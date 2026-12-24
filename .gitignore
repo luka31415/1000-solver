@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+build_tables
+build_tables.exe
+*.log
